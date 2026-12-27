@@ -89,11 +89,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refresh()
     }
 
+    private let skipAccessibilityKey = "skipAccessibilityPrompt"
+
     /// Returns false if the user cancelled or went to System Settings.
+    /// "Turn On Anyway" is remembered until the permission is granted.
     private func confirmAccessibility() -> Bool {
+        let defaults = UserDefaults.standard
+        if AXIsProcessTrusted() { defaults.removeObject(forKey: skipAccessibilityKey); return true }
+        Log.write("Turn on: Accessibility permission not granted")
+        if defaults.bool(forKey: skipAccessibilityKey) { return true }
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         if AXIsProcessTrustedWithOptions(opts) { return true }
-        Log.write("Turn on: Accessibility permission not granted")
         let a = NSAlert()
         a.messageText = "Accessibility Permission Required"
         a.informativeText = "Enable StayActive in System Settings → Privacy & Security → Accessibility, then click \"Turn On\" again.\n\nWithout it, StayActive can only prevent sleep. It cannot stop the screen saver from locking the screen or keep chat apps online."
@@ -106,6 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
             return false
         case .alertSecondButtonReturn:
+            defaults.set(true, forKey: skipAccessibilityKey)
             return true
         default:
             return false
