@@ -6,7 +6,15 @@ enum Installer {
     static func moveToApplicationsIfNeeded() {
         let fm = FileManager.default
         let src = Bundle.main.bundleURL
-        if src.path.hasPrefix("/Applications/") || CommandLine.arguments.contains("--no-move") { return }
+        // Gatekeeper runs quarantined apps from a read-only random path (App Translocation),
+        // so judge the location by where the bundle really is.
+        let original = originalURL(of: src)
+        if original.path.hasPrefix("/Applications/") {
+            // Copied without Finder, so still quarantined: clear it so the next launch is not translocated.
+            if original != src { removeQuarantine(original) }
+            return
+        }
+        if CommandLine.arguments.contains("--no-move") { return }
         let dest = URL(fileURLWithPath: "/Applications").appendingPathComponent(src.lastPathComponent)
 
         NSApp.activate(ignoringOtherApps: true)
@@ -22,8 +30,9 @@ enum Installer {
             where app.processIdentifier != getpid() { app.terminate() }
             if fm.fileExists(atPath: dest.path) { try fm.trashItem(at: dest, resultingItemURL: nil) }
             try fm.copyItem(at: src, to: dest)
-            // A translocated (read-only) copy cannot be trashed.
-            if !src.path.contains("/AppTranslocation/") { try? fm.trashItem(at: src, resultingItemURL: nil) }
+            // Otherwise the copy is translocated again and the user is asked to move it once more.
+            removeQuarantine(dest)
+            try? fm.trashItem(at: original, resultingItemURL: nil)
             Log.write("Installed to \(dest.path)")
 
             let cfg = NSWorkspace.OpenConfiguration()
@@ -40,5 +49,22 @@ enum Installer {
             e.informativeText = "\(error.localizedDescription)\n\nYou can drag StayActive into the Applications folder manually."
             e.runModal()
         }
+    }
+
+    private typealias OriginalPathFn = @convention(c) (CFURL, UnsafeMutablePointer<Unmanaged<CFError>?>?) -> Unmanaged<CFURL>?
+
+    /// Maps a translocated bundle URL back to its real location (same URL if not translocated).
+    private static func originalURL(of url: URL) -> URL {
+        guard url.path.contains("/AppTranslocation/"),
+              let lib = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_LAZY),
+              let sym = dlsym(lib, "SecTranslocateCreateOriginalPathForURL") else { return url }
+        let fn = unsafeBitCast(sym, to: OriginalPathFn.self)
+        return fn(url as CFURL, nil)?.takeRetainedValue() as URL? ?? url
+    }
+
+    private static func removeQuarantine(_ url: URL) {
+        let items = [url] + (FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil)?
+            .compactMap { $0 as? URL } ?? [])
+        for item in items { removexattr(item.path, "com.apple.quarantine", XATTR_NOFOLLOW) }
     }
 }
