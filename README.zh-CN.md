@@ -39,6 +39,13 @@ scripts/build.sh                 # 生成 dist/StayActive.app 和 dist/StayActiv
 scripts/make_icon.sh             # 重新生成 Resources/AppIcon.icns
 ```
 
+生成的目录（已被 Git 忽略，可以随时删除，脚本会重新生成）：
+
+| 目录 | 内容 |
+|---|---|
+| `build/` | 中间文件：各架构的二进制和图标集 |
+| `dist/` | 构建产物：`StayActive.app`、`StayActive-<版本>.zip` 及其 `.sha256` |
+
 ### 发布新版本
 
 版本号在 `scripts/build.sh`（`APP_VERSION`、`BUILD_VERSION`）。

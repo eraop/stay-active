@@ -39,6 +39,13 @@ scripts/build.sh                 # dist/StayActive.app and dist/StayActive-<vers
 scripts/make_icon.sh             # regenerate Resources/AppIcon.icns
 ```
 
+Generated folders (ignored by Git, safe to delete; the scripts recreate them):
+
+| Folder | Contents |
+|---|---|
+| `build/` | Intermediates: per-architecture binaries and the icon set |
+| `dist/` | Output: `StayActive.app`, `StayActive-<version>.zip` and its `.sha256` |
+
 ### Releasing
 
 The version lives in `scripts/build.sh` (`APP_VERSION`, `BUILD_VERSION`).
