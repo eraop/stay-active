@@ -6,9 +6,9 @@ import ServiceManagement
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private var toggleItem: NSMenuItem!
-    private var stateItem: NSMenuItem!
-    private var autoOffInfoItem: NSMenuItem!
+    private var autoOffItem: NSMenuItem!
     private var autoOffMenu: NSMenu!
+    private var remainingItem: NSMenuItem!
     private var idleItem: NSMenuItem!
     private var permItem: NSMenuItem!
     private var lastItem: NSMenuItem!
@@ -31,15 +31,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
         menu.delegate = self
-        stateItem = info(); autoOffInfoItem = info(); idleItem = info(); permItem = info(); lastItem = info()
-        [stateItem, autoOffInfoItem, idleItem, permItem, lastItem].forEach { menu.addItem($0!) }
-        menu.addItem(.separator())
         toggleItem = item("", #selector(toggle))
         menu.addItem(toggleItem)
-        let autoOffItem = NSMenuItem(title: "Auto Turn Off", action: nil, keyEquivalent: "")
+        autoOffItem = NSMenuItem(title: "Auto Turn Off", action: nil, keyEquivalent: "")
         autoOffMenu = NSMenu()
         autoOffItem.submenu = autoOffMenu
         menu.addItem(autoOffItem)
+        menu.addItem(.separator())
+        remainingItem = info(); idleItem = info(); permItem = info(); lastItem = info()
+        [remainingItem, idleItem, permItem, lastItem].forEach { menu.addItem($0!) }
         menu.addItem(.separator())
         menu.addItem(item("View Log", #selector(openLog)))
         loginItem = item("Launch at Login", #selector(toggleLogin))
@@ -153,6 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func chooseAutoOff(_ sender: NSMenuItem) {
         guard let index = sender.representedObject as? Int else { return }
         applyAutoOff(AutoOff.presets[index])
+        reopenMenu()
     }
 
     @objc private func chooseAutoOffTime() {
@@ -173,9 +174,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         a.addButton(withTitle: "OK")
         a.addButton(withTitle: "Cancel")
         NSApp.activate(ignoringOtherApps: true)
+        defer { reopenMenu() }
         guard a.runModal() == .alertFirstButtonReturn else { return }
         let c = Calendar.current.dateComponents([.hour, .minute], from: picker.dateValue)
         applyAutoOff(.at(hour: c.hour ?? 18, minute: c.minute ?? 0))
+    }
+
+    /// Clicking a menu item always closes the whole menu; show it again so the new time is visible.
+    private func reopenMenu() {
+        DispatchQueue.main.async { [weak self] in self?.statusItem.button?.performClick(nil) }
     }
 
     /// Saves the choice; while on, the countdown restarts from now.
@@ -204,12 +211,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         autoOffMenu.addItem(timeItem)
     }
 
-    private func autoOffSummary() -> String {
-        guard active else { return "Auto off: \(AutoOff.saved.title.lowercased())" }
-        guard let d = offDeadline else { return "Auto off: never" }
+    /// While on: the scheduled time. While off: when it would turn off if turned on now.
+    private func autoOffDeadline() -> Date? { active ? offDeadline : AutoOff.saved.deadline() }
+
+    private func autoOffTimeText() -> String {
+        guard let d = autoOffDeadline() else { return "Never" }
+        let time = clockFmt.string(from: d)
+        return Calendar.current.isDateInToday(d) ? time : "Tomorrow \(time)"
+    }
+
+    private func autoOffRemainingText() -> String? {
+        guard let d = autoOffDeadline() else { return nil }
         let mins = max(0, Int(d.timeIntervalSinceNow / 60))
-        let left = mins >= 60 ? "\(mins / 60)h \(mins % 60)m" : "\(mins)m"
-        return "Auto off: \(clockFmt.string(from: d)) (in \(left))"
+        return mins >= 60 ? "\(mins / 60)h \(mins % 60)m" : "\(mins)m"
     }
 
     // MARK: - Other menu actions
@@ -235,6 +249,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - UI
 
+    /// Shows `detail` right-aligned after the title, all ending at one shared tab stop.
+    private func setTitlesWithDetail(_ rows: [(NSMenuItem, String, String)]) {
+        let font = NSFont.menuFont(ofSize: 0)
+        func width(_ text: String) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
+        let infoWidth = [remainingItem, idleItem, permItem, lastItem].map { width($0!.title) }.max() ?? 0
+        let rowWidth = rows.map { width($0.1) + width($0.2) + 32 }.max() ?? 0
+        let style = NSMutableParagraphStyle()
+        style.tabStops = [NSTextTab(textAlignment: .right, location: ceil(max(infoWidth, rowWidth)))]
+
+        for (menuItem, title, detail) in rows {
+            let s = NSMutableAttributedString(string: title, attributes: [.font: font])
+            s.append(NSAttributedString(string: "\t\(detail)",
+                                        attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor]))
+            s.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: s.length))
+            menuItem.title = title
+            menuItem.attributedTitle = s
+        }
+    }
+
     private func refresh() {
         let img = NSImage(systemSymbolName: active ? "cup.and.saucer.fill" : "cup.and.saucer",
                           accessibilityDescription: "StayActive")
@@ -243,8 +276,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.button?.appearsDisabled = !active
         statusItem.button?.toolTip = active ? "StayActive: On" : "StayActive: Off"
 
-        stateItem.title = active ? "● On: screen will not lock" : "○ Off"
-        autoOffInfoItem.title = autoOffSummary()
         idleItem.title = "System idle: \(Int(Idle.seconds()))s"
         permItem.title = "Accessibility: \(AXIsProcessTrusted() ? "✓ Granted" : "✗ Not granted")"
         if let t = lastNudge {
@@ -252,7 +283,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             lastItem.title = active ? "Last nudge: none yet (after 1 min idle)" : "Last nudge: —"
         }
-        toggleItem.title = active ? "Turn Off" : "Turn On"
+        let remaining = autoOffRemainingText()
+        remainingItem.title = remaining.map { "Turns off in \($0)" } ?? ""
+        remainingItem.isHidden = remaining == nil
+        setTitlesWithDetail([
+            (toggleItem, active ? "Turn Off" : "Turn On", active ? "● On" : "○ Off"),
+            (autoOffItem, "Auto Turn Off", autoOffTimeText()),
+        ])
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
     }
 }
