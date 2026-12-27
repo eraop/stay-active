@@ -211,10 +211,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         autoOffMenu.addItem(timeItem)
     }
 
-    /// While on: the scheduled time. While off: when it would turn off if turned on now.
-    private func autoOffDeadline() -> Date? { active ? offDeadline : AutoOff.saved.deadline() }
+    /// Only set while on; it is cleared on turn off and computed again on the next turn on.
+    private func autoOffDeadline() -> Date? { active ? offDeadline : nil }
 
     private func autoOffTimeText() -> String {
+        // While off there is no deadline yet, so show the chosen rule instead.
+        guard active else { return AutoOff.saved.title }
         guard let d = autoOffDeadline() else { return "Never" }
         let time = clockFmt.string(from: d)
         return Calendar.current.isDateInToday(d) ? time : "Tomorrow \(time)"
