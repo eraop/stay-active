@@ -5,8 +5,8 @@
 # Set SIGNING_IDENTITY to sign with a real certificate instead of ad hoc.
 set -euo pipefail
 
-APP_VERSION="1.0.1"
-BUILD_VERSION="2"
+APP_VERSION="1.0.2"
+BUILD_VERSION="3"
 
 if [[ "${1:-}" == "--version" ]]; then
   echo "$APP_VERSION $BUILD_VERSION"
