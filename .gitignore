@@ -1,0 +1,9 @@
+.DS_Store
+*.log
+
+# Build output
+/build/
+/dist/
+*.app/
+*.zip
+*.sha256
