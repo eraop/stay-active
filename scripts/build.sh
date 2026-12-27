@@ -1,8 +1,10 @@
 #!/bin/bash
 # Builds dist/StayActive.app (universal) and dist/StayActive-<version>.zip.
-#   scripts/build.sh            build with an ad hoc signature
+#   scripts/build.sh            build and sign
 #   scripts/build.sh --version  print "<APP_VERSION> <BUILD_VERSION>"
-# Set SIGNING_IDENTITY to sign with a real certificate instead of ad hoc.
+# Signs with the certificate from scripts/make_signing_cert.sh: SIGNING_P12 and
+# SIGNING_PASSWORD, or by default ~/.stay-active-signing. Without one it signs ad hoc,
+# and macOS then asks for Accessibility again after every update.
 set -euo pipefail
 
 APP_VERSION="1.0.2"
@@ -35,7 +37,23 @@ cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
   "$APP/Contents/Info.plist"
 cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/"
 
-codesign --force --timestamp=none --sign "${SIGNING_IDENTITY:--}" "$APP"
+P12="${SIGNING_P12:-$HOME/.stay-active-signing/signing.p12}"
+if [[ -f "$P12" ]]; then
+  PASSWORD="${SIGNING_PASSWORD:-$(cat "$(dirname "$P12")/signing.password")}"
+  # A throwaway keychain keeps the certificate out of the login keychain and the search list.
+  KEYCHAIN="$BUILD/signing.keychain-db"
+  KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+  security delete-keychain "$KEYCHAIN" 2> /dev/null || true
+  security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+  trap 'security delete-keychain "$KEYCHAIN" 2> /dev/null || true' EXIT
+  security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+  security import "$P12" -k "$KEYCHAIN" -P "$PASSWORD" -T /usr/bin/codesign > /dev/null
+  security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+  codesign --force --timestamp=none --keychain "$KEYCHAIN" --sign "StayActive Self-Signed" "$APP"
+else
+  echo "warning: no signing certificate at $P12; signing ad hoc" >&2
+  codesign --force --timestamp=none --sign - "$APP"
+fi
 codesign --verify --strict "$APP"
 
 ditto -c -k --keepParent "$APP" "$ZIP"

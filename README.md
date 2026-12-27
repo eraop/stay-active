@@ -13,11 +13,11 @@ A tiny macOS menu bar app that keeps your Mac from going idle: no screen saver, 
 ## Install
 
 1. Download `StayActive-<version>.zip` from [Releases](https://github.com/eraop/stay-active/releases) and unzip it.
-2. Open **StayActive**. The app is ad hoc signed and not notarized; if macOS blocks it, go to **System Settings → Privacy & Security → Open Anyway**.
+2. Open **StayActive**. The app is self-signed and not notarized; if macOS blocks it, go to **System Settings → Privacy & Security → Open Anyway**.
 3. Click **Move to Applications**.
 4. Click the coffee cup in the menu bar → **Turn On** → **Open Settings**, and enable StayActive under **Accessibility**. Quit and reopen StayActive, then turn it on.
 
-After each update, remove StayActive from **Accessibility** and add it again: macOS ties the permission to the exact build.
+Updates keep the Accessibility permission. Coming from 1.0.2 or earlier, remove StayActive from **Accessibility** and add it again once.
 
 ## Menu
 
@@ -45,6 +45,12 @@ Generated folders (ignored by Git, safe to delete; the scripts recreate them):
 |---|---|
 | `build/` | Intermediates: per-architecture binaries and the icon set |
 | `dist/` | Output: `StayActive.app`, `StayActive-<version>.zip` and its `.sha256` |
+
+### Signing
+
+Every build is signed with one self-signed certificate, so macOS keeps the Accessibility permission across updates. `scripts/make_signing_cert.sh` creates it once in `~/.stay-active-signing` (`signing.p12` and `signing.password`); keep both private and backed up, because a new certificate makes users grant Accessibility again. `scripts/build.sh` signs with it automatically, or with `SIGNING_P12` and `SIGNING_PASSWORD`, and falls back to ad hoc with a warning.
+
+CI reads the certificate from the repository secrets `SIGNING_CERT_P12` (base64 of `signing.p12`) and `SIGNING_CERT_PASSWORD`; a release fails without them.
 
 ### Releasing
 

@@ -13,11 +13,11 @@
 ## 安装
 
 1. 在 [Releases](https://github.com/eraop/stay-active/releases) 下载 `StayActive-<版本>.zip` 并解压。
-2. 打开 **StayActive**。软件未经苹果公证，如被拦截，到「系统设置 → 隐私与安全性」点「仍要打开」。
+2. 打开 **StayActive**。软件使用自签名证书、未经苹果公证，如被拦截，到「系统设置 → 隐私与安全性」点「仍要打开」。
 3. 点 **Move to Applications**。
 4. 点菜单栏咖啡杯 → **Turn On** → **Open Settings**，在「辅助功能」里打开 StayActive。退出并重新打开 StayActive 后再开启。
 
-每次更新后，需要在「辅助功能」里删掉 StayActive 再重新添加：macOS 的授权只对应具体某一次构建。
+更新后无需重新授权「辅助功能」。从 1.0.2 及更早版本升级时，需要在「辅助功能」里删掉 StayActive 再重新添加一次。
 
 ## 菜单说明
 
@@ -45,6 +45,12 @@ scripts/make_icon.sh             # 重新生成 Resources/AppIcon.icns
 |---|---|
 | `build/` | 中间文件：各架构的二进制和图标集 |
 | `dist/` | 构建产物：`StayActive.app`、`StayActive-<版本>.zip` 及其 `.sha256` |
+
+### 签名
+
+所有构建都用同一张自签名证书签名，这样升级后 macOS 会保留「辅助功能」授权。`scripts/make_signing_cert.sh` 只需运行一次，在 `~/.stay-active-signing` 生成 `signing.p12` 和 `signing.password`；请妥善保管并备份，换证书会让所有用户重新授权一次。`scripts/build.sh` 会自动使用它（也可以用 `SIGNING_P12` 和 `SIGNING_PASSWORD` 指定），找不到时退回 ad hoc 签名并给出警告。
+
+CI 从仓库 secrets 读取证书：`SIGNING_CERT_P12`（`signing.p12` 的 base64）和 `SIGNING_CERT_PASSWORD`；缺少时发布会失败。
 
 ### 发布新版本
 
