@@ -1,0 +1,103 @@
+name: Build macOS app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: macos-15
+    outputs:
+      release: ${{ steps.release_config.outputs.release }}
+      version: ${{ steps.release_config.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      # A release is cut only when main carries an APP_VERSION whose tag does not exist yet.
+      # Every other commit just builds the app and uploads it as a workflow artifact.
+      - name: Detect a new release version
+        id: release_config
+        env:
+          CAN_RELEASE: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+        run: |
+          read -r version build < <(scripts/build.sh --version)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::APP_VERSION '$version' in scripts/build.sh must look like 1.2.3"
+            exit 1
+          fi
+
+          release=false
+          if [[ "$CAN_RELEASE" == true ]]; then
+            status=0
+            git ls-remote --exit-code --tags origin "refs/tags/$version" > /dev/null || status=$?
+            case "$status" in
+              0) echo "Tag $version already exists; skipping the release (APP_VERSION is unchanged)." ;;
+              2) release=true; echo "Tag $version does not exist; releasing $version (build $build)." ;;
+              *) echo "::error::Could not look up tag $version on origin (git exit code $status)."; exit 1 ;;
+            esac
+          fi
+
+          {
+            printf 'version=%s\n' "$version"
+            printf 'release=%s\n' "$release"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build an ad hoc signed app
+        run: scripts/build.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: StayActive-macOS
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: needs.build.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: StayActive-macOS
+          path: dist
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          notes_file="$RUNNER_TEMP/release-notes.md"
+          cat > "$notes_file" <<'EOF'
+          ## Install
+
+          1. Download `StayActive-<version>.zip`, unzip it and open **StayActive**.
+          2. The app is ad hoc signed and not notarized. If macOS blocks it, open **System Settings → Privacy & Security** and click **Open Anyway**.
+          3. Click **Move to Applications** when asked.
+          4. Turn it on from the coffee cup in the menu bar and allow it under **Accessibility** when prompted.
+
+          After an update, remove StayActive from **Accessibility** and add it again, because macOS ties the permission to the exact build.
+          EOF
+
+          # gh creates the tag at the commit that was built, since it does not exist yet.
+          gh release create "$VERSION" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "StayActive $VERSION" \
+            --notes-file "$notes_file" \
+            --generate-notes
