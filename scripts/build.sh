@@ -7,8 +7,8 @@
 # and macOS then asks for Accessibility again after every update.
 set -euo pipefail
 
-APP_VERSION="1.0.2"
-BUILD_VERSION="3"
+APP_VERSION="1.0.3"
+BUILD_VERSION="4"
 
 if [[ "${1:-}" == "--version" ]]; then
   echo "$APP_VERSION $BUILD_VERSION"
