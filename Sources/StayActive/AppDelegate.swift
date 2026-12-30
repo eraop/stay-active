@@ -92,39 +92,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refresh()
     }
 
-    private let skipAccessibilityKey = "skipAccessibilityPrompt"
-
-    /// Returns false if the user cancelled or went to System Settings.
-    /// "Turn On Anyway" is remembered until the permission is granted.
+    /// Without Accessibility the nudges only reset the screen lock timer, and chat apps still go
+    /// inactive, so Stay Active refuses to turn on and points the user to System Settings.
     private func confirmAccessibility() -> Bool {
-        let defaults = UserDefaults.standard
-        if AXIsProcessTrusted() { defaults.removeObject(forKey: skipAccessibilityKey); return true }
+        if AXIsProcessTrusted() { return true }
         Log.write("Turn on: Accessibility permission not granted")
-        if defaults.bool(forKey: skipAccessibilityKey) { return true }
+        // Adds Stay Active to the Accessibility list; macOS shows its own prompt only the first time.
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         if AXIsProcessTrustedWithOptions(opts) { return true }
+        showAccessibilityAlert(title: "Accessibility Permission Required")
+        return false
+    }
+
+    private func showAccessibilityAlert(title: String) {
         let a = NSAlert()
-        a.messageText = "Accessibility Permission Required"
-        a.informativeText = "Enable Stay Active in System Settings → Privacy & Security → Accessibility, then click \"Turn On\" again.\n\nWithout it, Stay Active can only prevent sleep. It cannot stop the screen saver from locking the screen or keep chat apps online."
+        a.messageText = title
+        a.informativeText = "Stay Active needs it to keep the screen unlocked and chat apps active, so it stays off until the permission is granted.\n\nEnable Stay Active in System Settings → Privacy & Security → Accessibility, then turn it on again. If it is already enabled, remove it with − and add it again."
         a.addButton(withTitle: "Open Settings")
-        a.addButton(withTitle: "Turn On Anyway")
         a.addButton(withTitle: "Cancel")
         NSApp.activate(ignoringOtherApps: true)
-        switch a.runModal() {
-        case .alertFirstButtonReturn:
+        if a.runModal() == .alertFirstButtonReturn {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-            return false
-        case .alertSecondButtonReturn:
-            defaults.set(true, forKey: skipAccessibilityKey)
-            return true
-        default:
-            return false
         }
     }
 
     private func tick() {
         checkAutoOff()
         guard active else { return }
+        // The permission can be revoked, or lost after an ad hoc signed build, while on.
+        guard AXIsProcessTrusted() else {
+            stop()
+            showAccessibilityAlert(title: "Stay Active Turned Off")
+            return
+        }
         let before = Idle.seconds()
         if before < interval - 1 { return }   // the user was active recently
         Idle.nudgePointer()

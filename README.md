@@ -26,7 +26,7 @@ Updates keep the Accessibility permission. Coming from 1.0.2 or earlier, remove 
 | ● On / ○ Off | Current state (filled cup = on) |
 | Auto off | When it will turn off |
 | System idle | Seconds since the last input; stays under ~60 while on |
-| Accessibility | ✗ means it can only prevent sleep, not the screen lock |
+| Accessibility | Required: without it Stay Active will not turn on, and it turns off if the permission is lost |
 | Last nudge | Time of the last pointer nudge and whether it reset the idle timer |
 | Version | Installed version and build number |
 | View Log | Opens `~/Library/Logs/StayActive.log` (cleared when turned off) |
