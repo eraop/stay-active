@@ -28,7 +28,7 @@
 | System idle | 距离上次键鼠操作的秒数，开启时应保持在 60 左右以内 |
 | Accessibility | 必需：未授权时无法开启，运行中失去授权会自动关闭 |
 | Last nudge | 上次移动鼠标的时间，以及是否成功重置空闲计时 |
-| Version | 当前安装的版本号和构建号 |
+| Version | 当前安装的版本号 |
 | View Log | 打开 `~/Library/Logs/StayActive.log`（关闭时清空） |
 
 ## 开发

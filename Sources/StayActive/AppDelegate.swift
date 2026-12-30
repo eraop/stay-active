@@ -40,8 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(autoOffItem)
         menu.addItem(.separator())
         remainingItem = info(); idleItem = info(); permItem = info(); lastItem = info(); versionItem = info()
-        let bundleInfo = Bundle.main.infoDictionary
-        versionItem.title = "Version \(bundleInfo?["CFBundleShortVersionString"] as? String ?? "?") (\(bundleInfo?["CFBundleVersion"] as? String ?? "?"))"
+        versionItem.title = "Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")"
         [remainingItem, idleItem, permItem, lastItem, versionItem].forEach { menu.addItem($0!) }
         menu.addItem(.separator())
         menu.addItem(item("View Log", #selector(openLog)))
