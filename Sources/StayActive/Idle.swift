@@ -3,8 +3,8 @@ import Foundation
 import IOKit
 
 enum Idle {
-    /// HIDIdleTime from IOHIDSystem: the idle timer the screen saver and lock use.
-    /// Unlike CGEventSource counters, it is also reset by synthesized mouse events.
+    /// HIDIdleTime from IOHIDSystem: the system idle timer behind the screen saver, display sleep and lock.
+    /// Synthesized events reset it even without Accessibility, so it alone cannot confirm a nudge.
     static func seconds() -> Double {
         let svc = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOHIDSystem"))
         defer { IOObjectRelease(svc) }
@@ -12,6 +12,12 @@ enum Idle {
               let v = IORegistryEntryCreateCFProperty(svc, "HIDIdleTime" as CFString, kCFAllocatorDefault, 0)?
                 .takeRetainedValue() as? NSNumber else { return 0 }
         return v.doubleValue / 1_000_000_000
+    }
+
+    /// Seconds since the last user input, as apps read it to tell whether you are present.
+    /// Synthesized events reset it only when Accessibility is granted.
+    static func eventSeconds() -> Double {
+        CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!)
     }
 
     /// Moves the pointer 1 px and back. Requires Accessibility permission.

@@ -130,12 +130,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Idle.nudgePointer()
         usleep(200_000)
         let after = Idle.seconds()
+        let eventAfter = Idle.eventSeconds()
         nudgeCount += 1; lastNudge = Date()
-        lastNudgeOK = after < 2
+        // Both must reset: the system idle timer and the input counter that apps read.
+        lastNudgeOK = after < 2 && eventAfter < 2
         if lastNudgeOK {
             Log.write("✓ Kept awake: idle \(Int(before))s → \(Int(after))s")
         } else {
-            Log.write("✗ Failed: still idle for \(Int(after))s (check Accessibility permission)")
+            Log.write("✗ Failed: system idle \(Int(after))s, input idle seen by apps \(Int(eventAfter))s (check Accessibility permission)")
         }
         refresh()
     }
