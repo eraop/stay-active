@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var idleItem: NSMenuItem!
     private var permItem: NSMenuItem!
     private var lastItem: NSMenuItem!
+    private var versionItem: NSMenuItem!
     private var loginItem: NSMenuItem!
 
     private var timer: Timer?
@@ -38,8 +39,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         autoOffItem.submenu = autoOffMenu
         menu.addItem(autoOffItem)
         menu.addItem(.separator())
-        remainingItem = info(); idleItem = info(); permItem = info(); lastItem = info()
-        [remainingItem, idleItem, permItem, lastItem].forEach { menu.addItem($0!) }
+        remainingItem = info(); idleItem = info(); permItem = info(); lastItem = info(); versionItem = info()
+        let bundleInfo = Bundle.main.infoDictionary
+        versionItem.title = "Version \(bundleInfo?["CFBundleShortVersionString"] as? String ?? "?") (\(bundleInfo?["CFBundleVersion"] as? String ?? "?"))"
+        [remainingItem, idleItem, permItem, lastItem, versionItem].forEach { menu.addItem($0!) }
         menu.addItem(.separator())
         menu.addItem(item("View Log", #selector(openLog)))
         loginItem = item("Launch at Login", #selector(toggleLogin))
@@ -262,7 +265,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func setTitlesWithDetail(_ rows: [(NSMenuItem, String, String)]) {
         let font = NSFont.menuFont(ofSize: 0)
         func width(_ text: String) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
-        let infoWidth = [remainingItem, idleItem, permItem, lastItem].map { width($0!.title) }.max() ?? 0
+        let infoWidth = [remainingItem, idleItem, permItem, lastItem, versionItem].map { width($0!.title) }.max() ?? 0
         let rowWidth = rows.map { width($0.1) + width($0.2) + 32 }.max() ?? 0
         let style = NSMutableParagraphStyle()
         style.tabStops = [NSTextTab(textAlignment: .right, location: ceil(max(infoWidth, rowWidth)))]

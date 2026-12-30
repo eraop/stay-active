@@ -28,6 +28,7 @@ Updates keep the Accessibility permission. Coming from 1.0.2 or earlier, remove 
 | System idle | Seconds since the last input; stays under ~60 while on |
 | Accessibility | ✗ means it can only prevent sleep, not the screen lock |
 | Last nudge | Time of the last pointer nudge and whether it reset the idle timer |
+| Version | Installed version and build number |
 | View Log | Opens `~/Library/Logs/StayActive.log` (cleared when turned off) |
 
 ## Development
