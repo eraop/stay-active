@@ -40,12 +40,23 @@ cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/"
 P12="${SIGNING_P12:-$HOME/.stay-active-signing/signing.p12}"
 if [[ -f "$P12" ]]; then
   PASSWORD="${SIGNING_PASSWORD:-$(cat "$(dirname "$P12")/signing.password")}"
-  # A throwaway keychain keeps the certificate out of the login keychain and the search list.
+  # A throwaway keychain keeps the certificate out of the login keychain.
   KEYCHAIN="$BUILD/signing.keychain-db"
   KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+  # codesign finds the private key through the search list, so add the keychain there while signing.
+  SEARCH_LIST=()
+  while IFS= read -r k; do
+    k="${k#"${k%%[![:space:]]*}"}"
+    SEARCH_LIST+=("${k//\"/}")
+  done < <(security list-keychains -d user)
+  cleanup() {
+    security list-keychains -d user -s "${SEARCH_LIST[@]}"
+    security delete-keychain "$KEYCHAIN" 2> /dev/null || true
+  }
   security delete-keychain "$KEYCHAIN" 2> /dev/null || true
   security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-  trap 'security delete-keychain "$KEYCHAIN" 2> /dev/null || true' EXIT
+  trap cleanup EXIT
+  security list-keychains -d user -s "$KEYCHAIN" "${SEARCH_LIST[@]}"
   security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
   security import "$P12" -k "$KEYCHAIN" -P "$PASSWORD" -T /usr/bin/codesign > /dev/null
   security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
