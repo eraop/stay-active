@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds dist/StayActive.app (universal) and dist/StayActive-<version>.zip.
+# Builds "dist/Stay Active.app" (universal) and dist/StayActive-<version>.zip.
 #   scripts/build.sh            build and sign
 #   scripts/build.sh --version  print "<APP_VERSION> <BUILD_VERSION>"
 # Signs with the certificate from scripts/make_signing_cert.sh: SIGNING_P12 and
@@ -18,7 +18,7 @@ fi
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="$ROOT/build"
 DIST="$ROOT/dist"
-APP="$DIST/StayActive.app"
+APP="$DIST/Stay Active.app"
 ZIP="$DIST/StayActive-$APP_VERSION.zip"
 
 rm -rf "$BUILD/bin" "$APP" "$ZIP" "$ZIP.sha256"

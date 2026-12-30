@@ -1,4 +1,4 @@
-# StayActive
+# Stay Active
 
 [English](README.md) | **简体中文**
 
@@ -13,11 +13,11 @@
 ## 安装
 
 1. 在 [Releases](https://github.com/eraop/stay-active/releases) 下载 `StayActive-<版本>.zip` 并解压。
-2. 打开 **StayActive**。软件使用自签名证书、未经苹果公证，如被拦截，到「系统设置 → 隐私与安全性」点「仍要打开」。
+2. 打开 **Stay Active**。软件使用自签名证书、未经苹果公证，如被拦截，到「系统设置 → 隐私与安全性」点「仍要打开」。
 3. 点 **Move to Applications**。
-4. 点菜单栏咖啡杯 → **Turn On** → **Open Settings**，在「辅助功能」里打开 StayActive。退出并重新打开 StayActive 后再开启。
+4. 点菜单栏咖啡杯 → **Turn On** → **Open Settings**，在「辅助功能」里打开 Stay Active。退出并重新打开 Stay Active 后再开启。
 
-更新后无需重新授权「辅助功能」。从 1.0.2 及更早版本升级时，需要在「辅助功能」里删掉 StayActive 再重新添加一次。
+更新后无需重新授权「辅助功能」。从 1.0.2 及更早版本升级时，需要在「辅助功能」里删掉 Stay Active 再重新添加一次。
 
 ## 菜单说明
 
@@ -35,7 +35,7 @@
 需要 macOS 13 及以上和 Xcode 命令行工具。
 
 ```bash
-scripts/build.sh                 # 生成 dist/StayActive.app 和 dist/StayActive-<版本>.zip
+scripts/build.sh                 # 生成 "dist/Stay Active.app" 和 dist/StayActive-<版本>.zip
 scripts/make_icon.sh             # 重新生成 Resources/AppIcon.icns
 ```
 
@@ -44,7 +44,7 @@ scripts/make_icon.sh             # 重新生成 Resources/AppIcon.icns
 | 目录 | 内容 |
 |---|---|
 | `build/` | 中间文件：各架构的二进制和图标集 |
-| `dist/` | 构建产物：`StayActive.app`、`StayActive-<版本>.zip` 及其 `.sha256` |
+| `dist/` | 构建产物：`Stay Active.app`、`StayActive-<版本>.zip` 及其 `.sha256` |
 
 ### 签名
 

@@ -71,7 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard confirmAccessibility() else { return }
         IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
                                     IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                    "StayActive" as CFString, &assertionID)
+                                    "Stay Active" as CFString, &assertionID)
         timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in self?.tick() }
         active = true; nudgeCount = 0; lastNudge = nil; lastNudgeOK = true
         Log.write("▶ Turned on (preventing sleep, checking every \(Int(interval))s)")
@@ -102,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if AXIsProcessTrustedWithOptions(opts) { return true }
         let a = NSAlert()
         a.messageText = "Accessibility Permission Required"
-        a.informativeText = "Enable StayActive in System Settings → Privacy & Security → Accessibility, then click \"Turn On\" again.\n\nWithout it, StayActive can only prevent sleep. It cannot stop the screen saver from locking the screen or keep chat apps online."
+        a.informativeText = "Enable Stay Active in System Settings → Privacy & Security → Accessibility, then click \"Turn On\" again.\n\nWithout it, Stay Active can only prevent sleep. It cannot stop the screen saver from locking the screen or keep chat apps online."
         a.addButton(withTitle: "Open Settings")
         a.addButton(withTitle: "Turn On Anyway")
         a.addButton(withTitle: "Cancel")
@@ -176,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let a = NSAlert()
         a.messageText = "Turn off automatically at"
-        a.informativeText = "If the time has already passed today, StayActive turns off at that time tomorrow."
+        a.informativeText = "If the time has already passed today, Stay Active turns off at that time tomorrow."
         a.accessoryView = picker
         a.addButton(withTitle: "OK")
         a.addButton(withTitle: "Cancel")
@@ -248,7 +248,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if svc.status == .enabled { try svc.unregister() } else { try svc.register() }
         } catch {
             let a = NSAlert(); a.messageText = "Could not change setting"
-            a.informativeText = "\(error.localizedDescription)\nMove StayActive to the Applications folder and try again."
+            a.informativeText = "\(error.localizedDescription)\nMove Stay Active to the Applications folder and try again."
             NSApp.activate(ignoringOtherApps: true); a.runModal()
         }
         refresh()
@@ -279,11 +279,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func refresh() {
         let img = NSImage(systemSymbolName: active ? "cup.and.saucer.fill" : "cup.and.saucer",
-                          accessibilityDescription: "StayActive")
+                          accessibilityDescription: "Stay Active")
         img?.isTemplate = true
         statusItem.button?.image = img
         statusItem.button?.appearsDisabled = !active
-        statusItem.button?.toolTip = active ? "StayActive: On" : "StayActive: Off"
+        statusItem.button?.toolTip = active ? "Stay Active: On" : "Stay Active: Off"
 
         idleItem.title = "System idle: \(Int(Idle.seconds()))s"
         permItem.title = "Accessibility: \(AXIsProcessTrusted() ? "✓ Granted" : "✗ Not granted")"

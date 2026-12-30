@@ -20,7 +20,7 @@ enum Installer {
         NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
         a.messageText = "Move to Applications folder?"
-        a.informativeText = "StayActive works best from the Applications folder. Accessibility permission and Launch at Login rely on it."
+        a.informativeText = "Stay Active works best from the Applications folder. Accessibility permission and Launch at Login rely on it."
         a.addButton(withTitle: "Move to Applications")
         a.addButton(withTitle: "Not Now")
         guard a.runModal() == .alertFirstButtonReturn else { return }
@@ -29,6 +29,9 @@ enum Installer {
             for app in NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
             where app.processIdentifier != getpid() { app.terminate() }
             if fm.fileExists(atPath: dest.path) { try fm.trashItem(at: dest, resultingItemURL: nil) }
+            // Earlier versions were installed as StayActive.app.
+            let legacy = URL(fileURLWithPath: "/Applications/StayActive.app")
+            if legacy != dest, fm.fileExists(atPath: legacy.path) { try? fm.trashItem(at: legacy, resultingItemURL: nil) }
             try fm.copyItem(at: src, to: dest)
             // Otherwise the copy is translocated again and the user is asked to move it once more.
             removeQuarantine(dest)
@@ -46,7 +49,7 @@ enum Installer {
         } catch {
             let e = NSAlert()
             e.messageText = "Installation failed"
-            e.informativeText = "\(error.localizedDescription)\n\nYou can drag StayActive into the Applications folder manually."
+            e.informativeText = "\(error.localizedDescription)\n\nYou can drag Stay Active into the Applications folder manually."
             e.runModal()
         }
     }

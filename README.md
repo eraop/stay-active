@@ -1,4 +1,4 @@
-# StayActive
+# Stay Active
 
 **English** | [简体中文](README.zh-CN.md)
 
@@ -13,11 +13,11 @@ A tiny macOS menu bar app that keeps your Mac from going idle: no screen saver, 
 ## Install
 
 1. Download `StayActive-<version>.zip` from [Releases](https://github.com/eraop/stay-active/releases) and unzip it.
-2. Open **StayActive**. The app is self-signed and not notarized; if macOS blocks it, go to **System Settings → Privacy & Security → Open Anyway**.
+2. Open **Stay Active**. The app is self-signed and not notarized; if macOS blocks it, go to **System Settings → Privacy & Security → Open Anyway**.
 3. Click **Move to Applications**.
-4. Click the coffee cup in the menu bar → **Turn On** → **Open Settings**, and enable StayActive under **Accessibility**. Quit and reopen StayActive, then turn it on.
+4. Click the coffee cup in the menu bar → **Turn On** → **Open Settings**, and enable Stay Active under **Accessibility**. Quit and reopen Stay Active, then turn it on.
 
-Updates keep the Accessibility permission. Coming from 1.0.2 or earlier, remove StayActive from **Accessibility** and add it again once.
+Updates keep the Accessibility permission. Coming from 1.0.2 or earlier, remove Stay Active from **Accessibility** and add it again once.
 
 ## Menu
 
@@ -35,7 +35,7 @@ Updates keep the Accessibility permission. Coming from 1.0.2 or earlier, remove 
 Requires macOS 13+ and the Xcode command line tools.
 
 ```bash
-scripts/build.sh                 # dist/StayActive.app and dist/StayActive-<version>.zip
+scripts/build.sh                 # "dist/Stay Active.app" and dist/StayActive-<version>.zip
 scripts/make_icon.sh             # regenerate Resources/AppIcon.icns
 ```
 
@@ -44,7 +44,7 @@ Generated folders (ignored by Git, safe to delete; the scripts recreate them):
 | Folder | Contents |
 |---|---|
 | `build/` | Intermediates: per-architecture binaries and the icon set |
-| `dist/` | Output: `StayActive.app`, `StayActive-<version>.zip` and its `.sha256` |
+| `dist/` | Output: `Stay Active.app`, `StayActive-<version>.zip` and its `.sha256` |
 
 ### Signing
 

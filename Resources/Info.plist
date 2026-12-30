@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleName</key>
-	<string>StayActive</string>
+	<string>Stay Active</string>
 	<key>CFBundleDisplayName</key>
-	<string>StayActive</string>
+	<string>Stay Active</string>
 	<key>CFBundleIdentifier</key>
 	<string>local.stay-active</string>
 	<key>CFBundleExecutable</key>
