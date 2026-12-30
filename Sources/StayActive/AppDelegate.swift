@@ -92,8 +92,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refresh()
     }
 
-    /// Without Accessibility the nudges only reset the screen lock timer, and chat apps still go
-    /// inactive, so Stay Active refuses to turn on and points the user to System Settings.
+    /// Without Accessibility the nudges are not delivered as real input: the system idle timer resets,
+    /// but apps still see no activity. So Stay Active refuses to turn on and points the user to System Settings.
     private func confirmAccessibility() -> Bool {
         if AXIsProcessTrusted() { return true }
         Log.write("Turn on: Accessibility permission not granted")
@@ -107,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func showAccessibilityAlert(title: String) {
         let a = NSAlert()
         a.messageText = title
-        a.informativeText = "Stay Active needs it to keep the screen unlocked and chat apps active, so it stays off until the permission is granted.\n\nEnable Stay Active in System Settings → Privacy & Security → Accessibility, then turn it on again. If it is already enabled, remove it with − and add it again."
+        a.informativeText = "Stay Active needs it to move the pointer the way you would, so macOS and every app see you as active. It stays off until the permission is granted.\n\nEnable Stay Active in System Settings → Privacy & Security → Accessibility, then turn it on again. If it is already enabled, remove it with − and add it again."
         a.addButton(withTitle: "Open Settings")
         a.addButton(withTitle: "Cancel")
         NSApp.activate(ignoringOtherApps: true)

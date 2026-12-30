@@ -2,12 +2,12 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A tiny macOS menu bar app that keeps your Mac from going idle: no screen saver, no screen lock, and chat apps stay "Active". It turns itself off on a schedule so the screen does not stay unlocked forever.
+A tiny macOS menu bar app that keeps your Mac from going idle. While you are away it moves the pointer the way you would, so macOS and every app treat you as present: no screen saver or screen lock, and apps that track activity keep you "Active". It turns itself off on a schedule so the Mac does not stay unlocked forever.
 
 ## How it works
 
 - Holds a display-sleep assertion while it is on.
-- After 1 minute without keyboard or mouse input, it moves the pointer 1 px and back, which resets the system idle timer (`HIDIdleTime`). It does nothing while you are using the Mac.
+- After 1 minute without keyboard or mouse input, it moves the pointer 1 px and back, which counts as your input everywhere: it resets the system idle timer (`HIDIdleTime`) and the last-input time that apps read. It does nothing while you are using the Mac.
 - **Auto Turn Off** stops it after 30 min / 1 / 2 / 4 / 8 hours or at a specific time (default: after 8 hours).
 
 ## Install
