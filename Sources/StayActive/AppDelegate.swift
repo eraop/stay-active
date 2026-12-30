@@ -127,14 +127,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let before = Idle.seconds()
         if before < interval - 1 { return }   // the user was active recently
         Idle.nudgePointer()
-        usleep(200_000)
+        nudgeCount += 1; lastNudge = Date()
+        verifyNudge(idleBefore: before, deadline: Date().addingTimeInterval(3))
+    }
+
+    /// Both must reset: the system idle timer and the input counter that apps read.
+    /// The latter updates about half a second after the system timer, so poll for a while.
+    private func verifyNudge(idleBefore: Double, deadline: Date) {
+        guard active else { return }
         let after = Idle.seconds()
         let eventAfter = Idle.eventSeconds()
-        nudgeCount += 1; lastNudge = Date()
-        // Both must reset: the system idle timer and the input counter that apps read.
+        if (after >= 2 || eventAfter >= 2) && Date() < deadline {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                self?.verifyNudge(idleBefore: idleBefore, deadline: deadline)
+            }
+            return
+        }
         lastNudgeOK = after < 2 && eventAfter < 2
         if lastNudgeOK {
-            Log.write("✓ Kept awake: idle \(Int(before))s → \(Int(after))s")
+            Log.write("✓ Kept awake: idle \(Int(idleBefore))s → \(Int(after))s")
         } else {
             Log.write("✗ Failed: system idle \(Int(after))s, input idle seen by apps \(Int(eventAfter))s (check Accessibility permission)")
         }
